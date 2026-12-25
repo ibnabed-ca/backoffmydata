@@ -1,0 +1,19 @@
+flowchart TD
+    site["CloudFront serves the stripe-test build from private S3 and strips the query before forwarding *<br/>Local: Vite serves the app directly. The browser retains the landing URL in both cases."]
+    site --> code{"Exactly one valid referral in the browser URL?"}
+    code -->|Yes| visit["Send a best-effort POST /api/referral-visit via CloudFront, API Gateway and Node to Bun *<br/>Local: Vite proxies the POST to loopback Bun."]
+    visit --> count["Increment referral_visits_v1 by code and UTC day in RDS *<br/>Local: Bun updates the same counter in local PostgreSQL."]
+    code -->|Yes| field["Sign Up shows the read-only code even if counting fails"]
+    code -->|No| direct["Skip the visit. Sign Up omits the code."]
+    field --> signup
+    direct --> signup
+    signup["POST /api/signup via CloudFront, API Gateway and the Node wrapper to Bun *<br/>Local: Vite proxies signup directly to Bun."]
+    signup --> user["Bun saves the account and optional referral_code in RDS and issues a JWT *<br/>Local: Bun uses local PostgreSQL and issues the same one-hour token."]
+    user --> mock["The static stripe-test build simulates contact verification and DROP preparation in the browser *<br/>Local: Vite development handles /__mock-drop requests. The isolated launcher skips this middleware.<br/>A local production stripe-test build runs the simulation in the browser."]
+    mock --> choice["Choose Gold, Platinum or Diamond"]
+    user -->|Cancel wizard after signup| dashboard["Signed-in dashboard"]
+    site -->|Sign in to an existing account| login["POST /api/login through CloudFront, API Gateway and Node to Bun *<br/>Local: Vite proxies login directly to Bun."]
+    login --> dashboard
+    dashboard -->|Choose a product| choice
+    dashboard -->|Delete account| deletion["The private viewer and wrapper reject POST /api/delete-account *<br/>Local: Vite proxies to Bun. Bun verifies the password and deletes only accounts without attempts or entitlements."]
+    choice --> attempt["At checkout, copy the account code only if no attempt has completed.<br/>Retries retain the saved code. Attribution is for reporting only."]

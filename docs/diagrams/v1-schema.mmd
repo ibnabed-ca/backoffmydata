@@ -1,0 +1,56 @@
+erDiagram
+    %% Shared V1 schema for local PostgreSQL and the intended RDS database.
+    %% Visits count page loads independently of signup. There is no campaign foreign key.
+    %% A new attempt copies the signup code until the first completed checkout.
+    %% Retries keep their original attribution. Reporting only, with no payout records.
+    USERS_V1 ||--o{ ENTITLEMENTS_V1 : owns
+    USERS_V1 ||--o{ CHECKOUT_ATTEMPTS_V1 : starts
+    CHECKOUT_ATTEMPTS_V1 ||..o| ENTITLEMENTS_V1 : matches_by_session
+    USERS_V1 {
+        integer id PK
+        text email UK
+        text password_hash
+        text stripe_customer_id UK "nullable"
+        text referral_code "optional signup code"
+        integer token_version
+    }
+    ENTITLEMENTS_V1 {
+        integer id PK
+        integer user_id FK
+        text product_key
+        text source_type
+        text status
+        timestamptz starts_at
+        timestamptz ends_at
+        text stripe_price_id
+        text stripe_checkout_session_id UK
+        text stripe_subscription_id UK "nullable"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    CHECKOUT_ATTEMPTS_V1 {
+        text id PK
+        integer user_id FK
+        text product_key
+        text stripe_price_id
+        text mode
+        text stripe_idempotency_key UK
+        text request_fingerprint
+        text referral_code "copy signup code until first completion, keep on retry"
+        text stripe_checkout_session_id UK "nullable until recorded"
+        text state
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    REFERRAL_VISITS_V1 {
+        text referral_code PK "public campaign label"
+        date visit_day PK "UTC"
+        bigint visits "page loads"
+    }
+    STRIPE_EVENTS_V1 {
+        text event_id PK
+        text event_type
+        text object_id
+        text processing_status
+        timestamptz received_at
+    }
