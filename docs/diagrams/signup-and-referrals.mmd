@@ -1,19 +1,39 @@
 flowchart TD
-    site["CloudFront serves<br/>the stripe-test<br/>build from private<br/>S3 and strips the<br/>query before<br/>forwarding *<br/>Local: Vite serves<br/>the app directly.<br/>The browser<br/>retains the<br/>landing URL in<br/>both cases."]
-    site --> code{"Exactly one valid<br/>referral in the<br/>browser URL?"}
-    code -->|Yes| visit["Send a best-effort<br/>POST<br/>/api/referral-visit<br/>via CloudFront,<br/>API Gateway and<br/>Node to Bun *<br/>Local: Vite<br/>proxies the POST<br/>to loopback Bun."]
-    visit --> count["Increment<br/>referral_visits_v1<br/>by code and UTC<br/>day in RDS *<br/>Local: Bun updates<br/>the same counter<br/>in local<br/>PostgreSQL."]
-    code -->|Yes| field["Sign Up shows the<br/>read-only code<br/>even if counting<br/>fails"]
-    code -->|No| direct["Skip the visit.<br/>Sign Up omits the<br/>code."]
-    field --> signup
-    direct --> signup
-    signup["POST /api/signup<br/>via CloudFront,<br/>API Gateway and<br/>the Node wrapper<br/>to Bun *<br/>Local: Vite<br/>proxies signup<br/>directly to Bun."]
-    signup --> user["Bun saves the<br/>account and<br/>optional<br/>referral_code in<br/>RDS and issues a<br/>JWT *<br/>Local: Bun uses<br/>local PostgreSQL<br/>and issues the<br/>same one-hour<br/>token."]
-    user --> mock["The static<br/>stripe-test build<br/>simulates contact<br/>verification and<br/>DROP preparation<br/>in the browser *<br/>Local: Vite<br/>development<br/>handles<br/>/__mock-drop<br/>requests. The<br/>isolated launcher<br/>skips this<br/>middleware.<br/>A local production<br/>stripe-test build<br/>runs the<br/>simulation in the<br/>browser."]
-    mock --> choice["Choose Gold,<br/>Platinum or<br/>Diamond"]
-    user -->|Cancel wizard<br/>after signup| dashboard["Signed-in<br/>dashboard"]
-    site -->|Sign in to an<br/>existing account| login["POST /api/login<br/>through<br/>CloudFront, API<br/>Gateway and Node<br/>to Bun *<br/>Local: Vite<br/>proxies login<br/>directly to Bun."]
-    login --> dashboard
-    dashboard -->|Choose a product| choice
-    dashboard -->|Delete account| deletion["The private viewer<br/>and wrapper reject<br/>POST<br/>/api/delete-account<br/>*<br/>Local: Vite<br/>proxies to Bun.<br/>Bun verifies the<br/>password and<br/>deletes only<br/>accounts without<br/>attempts or<br/>entitlements."]
-    choice --> attempt["At checkout, copy<br/>the account code<br/>only if no attempt<br/>has completed.<br/>Retries retain the<br/>saved code.<br/>Attribution is for<br/>reporting only."]
+    start([Open landing page]) --> env{Environment?}
+    env -->|Private demo| cdn[CloudFront]
+    cdn -->|Fetch build| s3[Private S3]
+    s3 -->|Return app| browser[Browser app]
+    cdn -.->|Strip query on origin request| s3
+    env -->|Local development| vite[Vite]
+    vite -->|Serve app| browser
+    browser -->|Keep landing URL| referral{Exactly one<br/>valid referral?}
+    referral -->|Yes| visit[POST referral visit]
+    visit -->|Best effort| count[Increment daily<br/>referral counter]
+    referral -->|Yes| shown[Show read-only<br/>referral code]
+    referral -->|No| omitted[Omit referral code]
+    shown --> action{User action?}
+    omitted --> action
+    action -->|Sign up| signup[POST signup]
+    action -->|Sign in| login[POST login]
+    signup --> route{Environment?}
+    login --> route
+    route -->|Private demo| aws[CloudFront → API Gateway<br/>→ Node → Bun]
+    route -->|Local| local[Vite → Bun]
+    aws --> auth[Account service]
+    local --> auth
+    auth --> kind{Signup or login?}
+    kind -->|Signup: save account<br/>and optional referral| db[(PostgreSQL)]
+    db -->|Issue one-hour JWT| wizard[Signup wizard]
+    kind -->|Login: issue one-hour JWT| dash[Dashboard]
+    wizard -->|Continue| mock[Simulate verification<br/>and DROP preparation]
+    mock -->|Continue| product[Choose product]
+    wizard -->|Cancel| dash
+    dash -->|Choose product| product
+    dash -->|Delete account| deleteenv{Environment?}
+    deleteenv -->|Private demo| blocked[Request rejected]
+    deleteenv -->|Local| password{Password valid?}
+    password -->|No| denied[Reject deletion]
+    password -->|Yes| history{Attempts or<br/>entitlements exist?}
+    history -->|Yes| denied
+    history -->|No| deleted[Delete account]
+    product -->|Start checkout| checkout[Checkout flow]
