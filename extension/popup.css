@@ -7,3 +7,9 @@ button:disabled { opacity: .6; cursor: wait; }
 footer { border-top: 1px solid #d7deeb; padding-top: 12px; margin-top: 12px; font-size: 13px; }
 footer p { margin: 4px 0 0; }
 footer a { color: #164ab9; font-weight: 600; }
+dialog { width: 264px; border: none; border-radius: 12px; color: inherit; padding: 14px; }
+dialog::backdrop { background: #18284a66; }
+dialog label { display: block; font-size: 13px; margin-bottom: 6px; }
+dialog input { display: block; width: 100%; box-sizing: border-box; padding: 4px; font: inherit; }
+dialog p { font-size: 13px; margin: 8px 0; }
+#sample, #sample-close { color: #18284a; background: #eef2f7; }

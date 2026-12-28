@@ -37,6 +37,24 @@ async function currentProfile() {
 }
 
 const saved = await currentProfile();
+const sample = document.querySelector('#sample');
+const preview = document.querySelector('#preview');
+sample.hidden = !!saved || source || destination;
+sample.onclick = () => preview.showModal();
+document.querySelector('#sample-close').onclick = () => preview.close();
+document.querySelector('#sample-fill').onclick = () => {
+  const fields = preview.querySelectorAll('input');
+  for (const field of fields) {
+    field.readOnly = false;
+    field.value = '';
+  }
+  const count = fillForm(location.origin, location.pathname, {
+    firstName: 'Alex', lastName: 'Example', birthDate: '1990-01-01',
+    address: '10 Example Street', city: 'Sample City', zip: '90001', email: 'alex@example.invalid',
+  });
+  for (const field of fields) field.readOnly = true;
+  document.querySelector('#sample-result').textContent = `Filled ${count} sample fields.`;
+};
 clear.hidden = !saved;
 open.hidden = !saved || !source;
 if (source) {

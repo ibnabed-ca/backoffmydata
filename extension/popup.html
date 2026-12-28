@@ -13,8 +13,22 @@
   <button id="open" hidden>Open California DROP</button>
   <button id="clear" hidden>Clear my details</button>
   <button id="remove">Remove extension</button>
+  <button id="sample" hidden>Try sample autofill</button>
+  <dialog id="preview">
+    <h1>Sample autofill</h1>
+    <p>Fictional details only. This example stays in the extension.</p>
+    <label>First name <input id="FirstName" readonly></label>
+    <label>Last name <input id="LastName" readonly></label>
+    <label>Street address <input id="PhysicalAddress" readonly></label>
+    <label>City <input id="City" readonly></label>
+    <label>ZIP code <input id="Zip" readonly></label>
+    <label>Email <input id="contactInput" readonly></label>
+    <p id="sample-result" role="status"></p>
+    <button id="sample-fill">Fill sample details</button>
+    <button id="sample-close">Close sample</button>
+  </dialog>
   <footer>
-    <a href="https://github.com/ibnabed-ca/backoffmydata/tree/drop-autofill-v0.2.0/extension" target="_blank" rel="noopener noreferrer">Audit the source on GitHub</a>
+    <a href="https://github.com/ibnabed-ca/backoffmydata/tree/drop-autofill-v0.2.1/extension" target="_blank" rel="noopener noreferrer">Audit the source on GitHub</a>
     <p>Share the code link with your AI to check what this extension reads, saves and sends. Keep your personal details private.</p>
   </footer>
   <script type="module" src="popup.js"></script>

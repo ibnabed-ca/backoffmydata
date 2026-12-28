@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Back Off My Data – DROP Autofill",
-  "version": "0.2.0",
-  "homepage_url": "https://github.com/ibnabed-ca/backoffmydata/tree/drop-autofill-v0.2.0/extension",
+  "version": "0.2.1",
+  "homepage_url": "https://github.com/ibnabed-ca/backoffmydata/tree/drop-autofill-v0.2.1/extension",
   "icons": { "128": "icon.png" },
   "description": "Fill California DROP and AccessCA forms using details you select in Back Off My Data.",
   "permissions": ["activeTab", "scripting", "storage", "alarms"],

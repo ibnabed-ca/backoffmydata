@@ -15,7 +15,8 @@ export function readProfile(origin, path) {
 
 export function fillForm(origin, path, details) {
   if (location.origin !== origin || location.pathname !== path) return 0;
-  const gateway = origin === 'https://auth.cdt.ca.gov' && path === '/authentication/identify';
+  const sample = location.protocol === 'chrome-extension:' && path === '/popup.html';
+  const gateway = sample || (origin === 'https://auth.cdt.ca.gov' && path === '/authentication/identify');
   const portal = origin === 'https://consumer.drop.privacy.ca.gov' && path === '/dropRequest';
   if (!gateway && !portal) return 0;
   let count = 0;
